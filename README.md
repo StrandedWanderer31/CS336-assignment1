@@ -90,6 +90,50 @@ ops; no `nn.Linear`/`nn.Embedding`/`F.*`/fused attention/built-in AdamW).
   `find_chunk_boundaries` is reused unchanged.
 - `README.md` — this section.
 
+
+## 实现说明（中文）
+
+本仓库为 CS336 Assignment 1 的完整实现。全部算法按作业约束从零编写（仅使用
+`nn.Parameter`、`nn` 容器类、`optim.Optimizer` 基类、`trunc_normal_` 与基础 torch
+算子；未使用 `nn.Linear`/`nn.Embedding`/`F.*`/融合注意力/内置 AdamW）。
+
+### 新增文件（`cs336_basics/`）
+
+| 文件 | 内容 | 对应题目 |
+|---|---|---|
+| `bpe.py` | 字节级 BPE 训练（GPT-2 预分词正则、特殊 token 硬边界、增量 pair 计数、字典序并列取大、多进程分块预分词） | train_bpe |
+| `tokenizer.py` | `Tokenizer` 类（encode / 流式 encode_iterable / decode / from_files） | tokenizer |
+| `nn_utils.py` | 数值稳定的 softmax、silu、cross_entropy（logsumexp 形式） | softmax / positionwise_feedforward / cross_entropy |
+| `model.py` | Linear、Embedding、RMSNorm、RoPE、SDPA、SwiGLU、因果 MHSA、TransformerBlock、TransformerLM；含消融开关（`use_rope`/`use_norm`/`norm_position`/`ffn_type`）与 `tie_weights` 权重绑定（排行榜修改） | §3 全部代码题、leaderboard |
+| `optim.py` | `AdamW(Optimizer)`，解耦权重衰减 | adamw |
+| `schedule.py` | cosine warmup 学习率调度；全局 L2 梯度裁剪 | learning_rate_schedule / gradient_clipping |
+| `data.py` | `get_batch` 随机起点批采样（语料超 2^31 tokens 时自动用 int64） | data_loading |
+| `checkpoint.py` | save/load_checkpoint | checkpointing |
+| `train.py` | CLI 训练循环：memmap 数据、jsonl 日志、定期验证/checkpoint、--resume、--grad-accum、TF32、显存峰值打印、消融开关 | training_together / experiment_log |
+| `generate.py` | 温度 + top-p 采样生成，遇 EOS 停止 | decoding / generate |
+| `train_bpe_script.py` | BPE 训练计时/内存/最长 token/压缩率/全量编码统计 | train_bpe_tinystories / train_bpe_expts_owt |
+| `tokenizer_experiments.py` | 压缩率/吞吐交叉语料实验 | tokenizer_experiments |
+| `lr_toy_experiment.py` | toy SGD 学习率实验 | learning_rate_tuning |
+| `resource_accounting.py` | 参数量/FLOPs/内存/训练时长核算 | transformer_accounting / adamw_accounting |
+| `plot_results.py` | 训练曲线绘图与结果汇总 | experiment_log |
+| `run_experiments.py` | 全部实验的分阶段编排（可断点续跑） | §7 全部实验 |
+
+### 修改的原有文件
+
+- `tests/adapters.py`：重写为纯胶水代码，把 21 个 `run_*`/`get_*` 测试接口接到上述实现（不含实质算法逻辑）。
+- `tests/test_tokenizer.py`：仅加 Windows 兼容垫片（`import resource` 失败时置 None、内存限制装饰器直通），**未改动任何断言**。
+- `cs336_basics/pretokenization_example.py`：把文件末尾的演示代码包进 `if __name__ == "__main__":`（`find_chunk_boundaries` 原样复用）。
+- `README.md`：本说明。
+
+### 最终结果摘要
+
+- 单元测试：**46 passed, 2 skipped（Windows 上跳过 2 个 Linux 专属内存测试），0 failed**。
+- TinyStories 基线（bs=64、20000 步、327.68M tokens）：val loss **1.3495**（作业要求 ≤1.45）。
+- OpenWebText 主实验：val loss 4.0141。
+- 排行榜修改（输入 embedding 与输出头权重绑定）：val loss **3.8988**，参数从 45.22M 降到 28.84M（−36%），优于作业基线 5.0。
+- 实验证据：`runs/`（训练日志、配置、分词器产物、生成样本、显存探针 JSON）、`figures/`（全部训练曲线与 `summary.json`）；checkpoint（`*.pt`）与编码语料（`*.npy`）因体积过大未提交。
+
+完整分析见提交的 PDF 报告（Canvas）。
 ### Running without uv (Windows)
 
 ```sh
