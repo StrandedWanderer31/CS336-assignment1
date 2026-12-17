@@ -49,8 +49,11 @@ def parse_args() -> argparse.Namespace:
     p.add_argument("--no-norm", action="store_true", help="Remove all RMSNorms (ablation)")
     p.add_argument("--post-norm", action="store_true", help="Post-norm ablation")
     p.add_argument("--ffn-type", choices=["swiglu", "silu"], default="swiglu")
+    p.add_argument("--tie-weights", action="store_true", help="Tie embedding and LM head (leaderboard modification)")
     # optimization
     p.add_argument("--batch-size", type=int, default=64)
+    p.add_argument("--grad-accum", type=int, default=1,
+                   help="Micro-batches per optimizer step (effective batch = batch_size*grad_accum)")
     p.add_argument("--total-tokens", type=int, default=327_680_000)
     p.add_argument("--max-steps", type=int, default=None, help="Override step count (default: total_tokens/(batch*ctx))")
     p.add_argument("--max-lr", type=float, default=6e-4)
@@ -96,8 +99,12 @@ def main() -> None:
     train_data = np.load(args.train_data, mmap_mode="r")
     val_data = np.load(args.val_data, mmap_mode="r") if args.val_data else None
 
-    steps = args.max_steps or math.ceil(args.total_tokens / (args.batch_size * args.context_length))
+    tokens_per_step = args.batch_size * args.grad_accum * args.context_length
+    steps = args.max_steps or math.ceil(args.total_tokens / tokens_per_step)
     device = args.device
+    if str(device).startswith("cuda"):
+        # TF32 tensor-core matmuls on CUDA (handout-recommended speedup).
+        torch.set_float32_matmul_precision("high")
 
     model = TransformerLM(
         vocab_size=args.vocab_size,
@@ -111,6 +118,7 @@ def main() -> None:
         use_norm=not args.no_norm,
         norm_position="post" if args.post_norm else "pre",
         ffn_type=args.ffn_type,
+        tie_weights=args.tie_weights,
         device=device,
     )
     n_params = sum(p.numel() for p in model.parameters())
@@ -123,11 +131,29 @@ def main() -> None:
     )
 
     start_step = 0
-    if args.resume:
+    wall_offset = 0.0
+    resume_path = args.resume
+    if resume_path is None and not (out_dir / "checkpoint_final.pt").exists():
+        latest = out_dir / "checkpoint_latest.pt"
+        if latest.exists():
+            resume_path = str(latest)
+        else:
+            numbered = sorted(out_dir.glob("checkpoint_[0-9]*.pt"),
+                              key=lambda p: int(p.stem.split("_")[1]))
+            if numbered:
+                resume_path = str(numbered[-1])
+    if resume_path:
         from .checkpoint import load_checkpoint
 
-        start_step = load_checkpoint(args.resume, model, optimizer)
-        print(f"Resumed from {args.resume} at step {start_step}")
+        start_step = load_checkpoint(resume_path, model, optimizer)
+        print(f"Resumed from {resume_path} at step {start_step}")
+        # Drop stale log records at/after the checkpoint so curves stay monotonic.
+        log_path = out_dir / "log.jsonl"
+        if log_path.exists():
+            kept = [l for l in log_path.read_text(encoding="utf-8").splitlines()
+                    if l.strip() and json.loads(l).get("step", -1) < start_step]
+            log_path.write_text("\n".join(kept) + ("\n" if kept else ""), encoding="utf-8")
+            wall_offset = max((json.loads(l).get("wall_time_s", 0.0) for l in kept), default=0.0)
 
     wandb_run = None
     if args.wandb:
@@ -141,29 +167,33 @@ def main() -> None:
     log_path = out_dir / "log.jsonl"
     log_f = open(log_path, "a")
 
-    print(f"Model parameters: {n_params:,}; steps: {steps}; tokens/step: {args.batch_size * args.context_length}")
+    print(f"Model parameters: {n_params:,}; steps: {steps}; tokens/step: {tokens_per_step}")
     t_start = time.time()
-    tokens_seen = start_step * args.batch_size * args.context_length
+    tokens_seen = start_step * tokens_per_step
     model.train()
     for step in range(start_step, steps):
         lr = get_lr_cosine_schedule(step, args.max_lr, args.min_lr, args.warmup_iters, steps)
         for group in optimizer.param_groups:
             group["lr"] = lr
 
-        x, y = get_batch(train_data, args.batch_size, args.context_length, device)
         optimizer.zero_grad(set_to_none=True)
-        logits = model(x)
-        loss = cross_entropy(logits, y)
-        loss.backward()
+        loss_sum = 0.0
+        for _ in range(args.grad_accum):
+            x, y = get_batch(train_data, args.batch_size, args.context_length, device)
+            logits = model(x)
+            loss = cross_entropy(logits, y)
+            (loss / args.grad_accum).backward()
+            loss_sum += loss.item()
+        loss_value = loss_sum / args.grad_accum
         gradient_clipping(model.parameters(), args.grad_clip)
         optimizer.step()
-        tokens_seen += args.batch_size * args.context_length
+        tokens_seen += tokens_per_step
 
         if step % args.log_every == 0 or step == steps - 1:
-            wall = time.time() - t_start
+            wall = time.time() - t_start + wall_offset
             record = {
                 "step": step,
-                "train_loss": loss.item(),
+                "train_loss": loss_value,
                 "lr": lr,
                 "tokens_seen": tokens_seen,
                 "wall_time_s": wall,
@@ -175,14 +205,14 @@ def main() -> None:
                 wandb_run.log(record, step=step)
             if step % (args.log_every * 10) == 0 or step == steps - 1:
                 print(
-                    f"step {step}/{steps} loss {loss.item():.4f} lr {lr:.2e} "
+                    f"step {step}/{steps} loss {loss_value:.4f} lr {lr:.2e} "
                     f"tok/s {record['tokens_per_s']:.0f} wall {wall:.0f}s",
                     flush=True,
                 )
 
         if val_data is not None and (step % args.eval_every == 0 or step == steps - 1):
             val_loss = evaluate(model, val_data, args.batch_size, args.context_length, device, args.eval_batches)
-            record = {"step": step, "val_loss": val_loss, "wall_time_s": time.time() - t_start}
+            record = {"step": step, "val_loss": val_loss, "wall_time_s": time.time() - t_start + wall_offset}
             log_f.write(json.dumps(record) + "\n")
             log_f.flush()
             if wandb_run:
@@ -203,7 +233,9 @@ def main() -> None:
     log_f.close()
     if wandb_run:
         wandb_run.finish()
-    print(f"Done. Total wall time: {time.time() - t_start:.0f}s. Outputs in {out_dir}")
+    if str(device).startswith("cuda") and torch.cuda.is_available():
+        print(f"cuda_max_memory_allocated_mb {torch.cuda.max_memory_allocated() / 2**20:.1f}", flush=True)
+    print(f"Done. Total wall time: {time.time() - t_start + wall_offset:.0f}s. Outputs in {out_dir}")
 
 
 if __name__ == "__main__":

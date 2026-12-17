@@ -1,0 +1,26 @@
+{
+  "corpus": "ts",
+  "vocab_size": 10000,
+  "num_merges": 9743,
+  "train_time_s": 183.80143761634827,
+  "rss_peak_mb": 74.215424,
+  "rss_delta_mb": 47.181824,
+  "longest_token": " accomplishment",
+  "longest_token_bytes": 15,
+  "train_compression": {
+    "num_docs": 10,
+    "total_bytes": 9312,
+    "total_tokens": 2342,
+    "bytes_per_token": 3.976088812980359
+  },
+  "valid_compression": {
+    "num_docs": 2,
+    "total_bytes": 1107,
+    "total_tokens": 276,
+    "bytes_per_token": 4.010869565217392
+  },
+  "train_file_bytes": 2227753162,
+  "valid_file_bytes": 22502601,
+  "encode_throughput_bytes_per_s": 1375600.139623672,
+  "pile_825GB_hours_estimate": 166.5939542063151
+}

@@ -1,0 +1,38 @@
+{
+  "ts_tokenizer_on_ts": {
+    "num_docs": 10,
+    "total_bytes": 7592,
+    "total_tokens": 1808,
+    "bytes_per_token": 4.199115044247788
+  },
+  "owt_tokenizer_on_owt": {
+    "num_docs": 10,
+    "total_bytes": 58955,
+    "total_tokens": 13921,
+    "bytes_per_token": 4.23496875224481
+  },
+  "ts_tokenizer_on_owt": {
+    "num_docs": 10,
+    "total_bytes": 58955,
+    "total_tokens": 19408,
+    "bytes_per_token": 3.0376648804616653
+  },
+  "owt_tokenizer_on_ts": {
+    "num_docs": 10,
+    "total_bytes": 7592,
+    "total_tokens": 1886,
+    "bytes_per_token": 4.025450689289501
+  },
+  "ts_throughput": {
+    "bytes": 2000864,
+    "seconds": 2.346113443374634,
+    "bytes_per_s": 852841.9653578092,
+    "pile_825GB_hours": 268.7094162521892
+  },
+  "owt_throughput": {
+    "bytes": 2015639,
+    "seconds": 3.0910372734069824,
+    "bytes_per_s": 652091.4572402862,
+    "pile_825GB_hours": 351.433321387957
+  }
+}

@@ -22,7 +22,12 @@ def get_batch(
     max_start = n - context_length  # exclusive upper bound for randint
     if max_start <= 0:
         raise ValueError("Dataset too short for the requested context length")
-    starts = np.random.randint(0, max_start, size=batch_size)
+    # OWT encodings exceed 2**31 tokens; the platform default randint dtype
+    # (int32 on Windows) would overflow, so request int64 only when needed.
+    if max_start > np.iinfo(np.int32).max:
+        starts = np.random.randint(0, max_start, size=batch_size, dtype=np.int64)
+    else:
+        starts = np.random.randint(0, max_start, size=batch_size)
     x = np.stack([dataset[s : s + context_length] for s in starts])
     y = np.stack([dataset[s + 1 : s + context_length + 1] for s in starts])
     x_t = torch.from_numpy(np.ascontiguousarray(x)).long().to(device)

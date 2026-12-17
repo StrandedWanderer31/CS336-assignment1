@@ -9,6 +9,7 @@ CLI:
 from __future__ import annotations
 
 import argparse
+from pathlib import Path
 
 import torch
 
@@ -77,7 +78,6 @@ def main() -> None:
     if cfg is None:
         # Fall back to config.json next to the checkpoint.
         import json
-        from pathlib import Path
 
         cfg = json.load(open(Path(args.checkpoint).parent / "config.json"))
     model = TransformerLM(
@@ -92,6 +92,7 @@ def main() -> None:
         use_norm=not cfg.get("no_norm", False),
         norm_position="post" if cfg.get("post_norm", False) else "pre",
         ffn_type=cfg.get("ffn_type", "swiglu"),
+        tie_weights=cfg.get("tie_weights", False),
     )
     model.load_state_dict(ckpt["model"])
     model.to(args.device)
@@ -113,7 +114,9 @@ def main() -> None:
     result = "\n".join(outputs)
     print(result)
     if args.out:
-        with open(args.out, "w", encoding="utf-8") as f:
+        out_path = Path(args.out)
+        out_path.parent.mkdir(parents=True, exist_ok=True)
+        with open(out_path, "w", encoding="utf-8") as f:
             f.write(result)
 
 

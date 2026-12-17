@@ -1,0 +1,272 @@
+{
+  "gpt2_xl_params": {
+    "token_embeddings": 80411200,
+    "lm_head": 80411200,
+    "ln_final": 1600,
+    "per_layer_attn": 10240000,
+    "per_layer_ffn": 20582400,
+    "per_layer_norms": 3200,
+    "per_layer_total": 30825600,
+    "all_layers": 1479628800,
+    "total": 1640452800,
+    "fp32_bytes": 6561811200,
+    "fp32_GiB": 6.111162900924683,
+    "fp32_GB": 6.5618112
+  },
+  "gpt2_xl_forward_flops_ctx1024": {
+    "per_layer": {
+      "qkv_proj": 15728640000,
+      "qk_transpose": 3355443200,
+      "attn_times_v": 3355443200,
+      "output_proj": 5242880000,
+      "ffn_swiglu": 42152755200,
+      "total": 69835161600
+    },
+    "all_layers_total": 3352087756800,
+    "lm_head": 164682137600,
+    "total": 3516769894400,
+    "fractions": {
+      "qkv_proj": 0.21467845286158738,
+      "qk_transpose": 0.04579806994380531,
+      "attn_times_v": 0.04579806994380531,
+      "output_proj": 0.07155948428719579,
+      "ffn_swiglu": 0.5753382536690541,
+      "lm_head": 0.046827669294552066,
+      "attention_total": 0.37783407703639377
+    }
+  },
+  "gpt2_xl_forward_flops_ctx16384": {
+    "per_layer": {
+      "qkv_proj": 251658240000,
+      "qk_transpose": 858993459200,
+      "attn_times_v": 858993459200,
+      "output_proj": 83886080000,
+      "ffn_swiglu": 674444083200,
+      "total": 2727975321600
+    },
+    "all_layers_total": 130942815436800,
+    "lm_head": 2634914201600,
+    "total": 133577729638400,
+    "fractions": {
+      "qkv_proj": 0.0904312085008476,
+      "qk_transpose": 0.3086718583495598,
+      "attn_times_v": 0.3086718583495598,
+      "output_proj": 0.0301437361669492,
+      "ffn_swiglu": 0.24235563878227157,
+      "lm_head": 0.019725699850812056,
+      "attention_total": 0.7379186613669164
+    }
+  },
+  "size_breakdown": {
+    "small": {
+      "config": {
+        "L": 12,
+        "d": 768,
+        "h": 12,
+        "d_ff": 2048,
+        "vocab": 50257,
+        "ctx": 1024
+      },
+      "params": {
+        "token_embeddings": 38597376,
+        "lm_head": 38597376,
+        "ln_final": 768,
+        "per_layer_attn": 2359296,
+        "per_layer_ffn": 4718592,
+        "per_layer_norms": 1536,
+        "per_layer_total": 7079424,
+        "all_layers": 84953088,
+        "total": 162148608,
+        "fp32_bytes": 648594432,
+        "fp32_GiB": 0.6040506362915039,
+        "fp32_GB": 0.648594432
+      },
+      "flops": {
+        "per_layer": {
+          "qkv_proj": 3623878656,
+          "qk_transpose": 1610612736,
+          "attn_times_v": 1610612736,
+          "output_proj": 1207959552,
+          "ffn_swiglu": 9663676416,
+          "total": 17716740096
+        },
+        "all_layers_total": 212600881152,
+        "lm_head": 79047426048,
+        "total": 291648307200,
+        "fractions": {
+          "qkv_proj": 0.14910610759067008,
+          "qk_transpose": 0.06626938115140893,
+          "attn_times_v": 0.06626938115140893,
+          "output_proj": 0.0497020358635567,
+          "ffn_swiglu": 0.3976162869084536,
+          "lm_head": 0.2710368073345018,
+          "attention_total": 0.3313469057570446
+        }
+      }
+    },
+    "medium": {
+      "config": {
+        "L": 24,
+        "d": 1024,
+        "h": 16,
+        "d_ff": 2752,
+        "vocab": 50257,
+        "ctx": 1024
+      },
+      "params": {
+        "token_embeddings": 51463168,
+        "lm_head": 51463168,
+        "ln_final": 1024,
+        "per_layer_attn": 4194304,
+        "per_layer_ffn": 8454144,
+        "per_layer_norms": 2048,
+        "per_layer_total": 12650496,
+        "all_layers": 303611904,
+        "total": 406539264,
+        "fp32_bytes": 1626157056,
+        "fp32_GiB": 1.5144767761230469,
+        "fp32_GB": 1.626157056
+      },
+      "flops": {
+        "per_layer": {
+          "qkv_proj": 6442450944,
+          "qk_transpose": 2147483648,
+          "attn_times_v": 2147483648,
+          "output_proj": 2147483648,
+          "ffn_swiglu": 17314086912,
+          "total": 30198988800
+        },
+        "all_layers_total": 724775731200,
+        "lm_head": 105396568064,
+        "total": 830172299264,
+        "fractions": {
+          "qkv_proj": 0.1862490747921598,
+          "qk_transpose": 0.06208302493071993,
+          "attn_times_v": 0.06208302493071993,
+          "output_proj": 0.06208302493071993,
+          "ffn_swiglu": 0.5005443885039295,
+          "lm_head": 0.12695746191175097,
+          "attention_total": 0.3724981495843196
+        }
+      }
+    },
+    "large": {
+      "config": {
+        "L": 36,
+        "d": 1280,
+        "h": 20,
+        "d_ff": 3392,
+        "vocab": 50257,
+        "ctx": 1024
+      },
+      "params": {
+        "token_embeddings": 64328960,
+        "lm_head": 64328960,
+        "ln_final": 1280,
+        "per_layer_attn": 6553600,
+        "per_layer_ffn": 13025280,
+        "per_layer_norms": 2560,
+        "per_layer_total": 19581440,
+        "all_layers": 704931840,
+        "total": 833591040,
+        "fp32_bytes": 3334364160,
+        "fp32_GiB": 3.1053686141967773,
+        "fp32_GB": 3.33436416
+      },
+      "flops": {
+        "per_layer": {
+          "qkv_proj": 10066329600,
+          "qk_transpose": 2684354560,
+          "attn_times_v": 2684354560,
+          "output_proj": 3355443200,
+          "ffn_swiglu": 26675773440,
+          "total": 45466255360
+        },
+        "all_layers_total": 1636785192960,
+        "lm_head": 131745710080,
+        "total": 1768530903040,
+        "fractions": {
+          "qkv_proj": 0.20490898122112353,
+          "qk_transpose": 0.05464239499229961,
+          "attn_times_v": 0.05464239499229961,
+          "output_proj": 0.0683029937403745,
+          "ffn_swiglu": 0.5430088002359773,
+          "lm_head": 0.07449443481792539,
+          "attention_total": 0.38249676494609725
+        }
+      }
+    },
+    "xl": {
+      "config": {
+        "L": 48,
+        "d": 1600,
+        "h": 25,
+        "d_ff": 4288,
+        "vocab": 50257,
+        "ctx": 1024
+      },
+      "params": {
+        "token_embeddings": 80411200,
+        "lm_head": 80411200,
+        "ln_final": 1600,
+        "per_layer_attn": 10240000,
+        "per_layer_ffn": 20582400,
+        "per_layer_norms": 3200,
+        "per_layer_total": 30825600,
+        "all_layers": 1479628800,
+        "total": 1640452800,
+        "fp32_bytes": 6561811200,
+        "fp32_GiB": 6.111162900924683,
+        "fp32_GB": 6.5618112
+      },
+      "flops": {
+        "per_layer": {
+          "qkv_proj": 15728640000,
+          "qk_transpose": 3355443200,
+          "attn_times_v": 3355443200,
+          "output_proj": 5242880000,
+          "ffn_swiglu": 42152755200,
+          "total": 69835161600
+        },
+        "all_layers_total": 3352087756800,
+        "lm_head": 164682137600,
+        "total": 3516769894400,
+        "fractions": {
+          "qkv_proj": 0.21467845286158738,
+          "qk_transpose": 0.04579806994380531,
+          "attn_times_v": 0.04579806994380531,
+          "output_proj": 0.07155948428719579,
+          "ffn_swiglu": 0.5753382536690541,
+          "lm_head": 0.046827669294552066,
+          "attention_total": 0.37783407703639377
+        }
+      }
+    }
+  },
+  "adamw_memory_xl": {
+    "P": 1640452800,
+    "params_bytes": 6561811200,
+    "grads_bytes": 6561811200,
+    "optimizer_bytes": 13123622400,
+    "static_bytes": 26247244800,
+    "activations_elements_per_batch": 4093347840,
+    "activations_bytes_per_batch": 16373391360,
+    "a_GB": 16.37339136,
+    "b_GB": 26.2472448,
+    "max_batch_80GB_decimal": 3,
+    "max_batch_80GiB": 3
+  },
+  "adamw_step_flops": {
+    "expression": "~10P",
+    "value_10P": 16404528000
+  },
+  "h100_training": {
+    "forward_flops_per_seq_B1": 3516769894400,
+    "flops_per_step_batch1024": 10803517115596800,
+    "total_flops_400k_steps": 4321406846238720000000,
+    "effective_flops_per_s": 247500000000000.0,
+    "seconds": 17460229.681772605,
+    "hours": 4850.06380049239,
+    "days": 202.0859916871829
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "corpus": "owt",
+  "vocab_size": 32000,
+  "num_merges": 31743,
+  "train_time_s": 2154.5158553123474,
+  "rss_peak_mb": 8816.35328,
+  "rss_delta_mb": 8788.877312,
+  "longest_token": "ÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂÃÂ",
+  "longest_token_bytes": 64,
+  "train_file_bytes": 11920511059,
+  "valid_file_bytes": 289998753,
+  "train_compression": {
+    "num_docs": 10,
+    "total_bytes": 58955,
+    "total_tokens": 13921,
+    "bytes_per_token": 4.23496875224481
+  },
+  "valid_compression": {
+    "num_docs": 10,
+    "total_bytes": 60155,
+    "total_tokens": 13509,
+    "bytes_per_token": 4.452957287734103
+  },
+  "encode_throughput_bytes_per_s": 1123991.4792021594,
+  "pile_825GB_hours_estimate": 203.88648037557684
+}

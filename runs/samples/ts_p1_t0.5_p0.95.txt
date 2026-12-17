@@ -1,0 +1,5 @@
+=== sample 0 (temp=0.5, top_p=0.95) ===
+One day, a little girl named Lily went to the park. She saw a big, red ball. Lily wanted to play with the ball, but she was scared. She thought, "What if I can't play with the ball?"
+Lily's mom saw her scared face and said, "Don't worry, Lily. We can play with the ball together." Lily felt better and they played with the ball. They had a lot of fun.
+Then, something unexpected happened. The ball started to grow bigger and bigger. It was not a ball at all! It was a big, friendly bear! The bear said, "Hi, I'm Ben. I was hiding in the ball. I was scared to play with you." Lily was surprised but happy. She made a new friend that day.
+

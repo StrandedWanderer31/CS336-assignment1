@@ -128,29 +128,33 @@ class Tokenizer:
     def encode_iterable(self, iterable: Iterable[str]) -> Iterator[int]:
         """Stream-encode an iterable of text chunks with constant memory.
 
-        Holds back a bounded tail of each chunk so that neither a special token
-        nor a pre-token (which may contain arbitrarily many whitespace chars)
-        is ever split across chunk boundaries.
+        Holds back a bounded tail of the buffer so that nothing that could
+        still change when more text arrives is emitted early:
+          * any suffix that is a (partial or complete) special token, and
+          * the last pre-token, which may grow across the chunk boundary
+            (words, whitespace runs, punctuation runs, ...).
+        Everything before that tail is final and safe to encode.
         """
-        max_special = max((len(s) for s in self.special_tokens), default=0)
         buffer = ""
         for chunk in iterable:
             buffer += chunk
-            # Keep a tail that might still grow into a special token or a
-            # whitespace run; everything before it is final.
-            tail_len = max(max_special - 1, 0)
-            # Also hold back trailing whitespace: \s+(?!\S) may extend into the
-            # next chunk. Walk back over trailing whitespace chars.
-            cut = len(buffer) - tail_len
-            if cut < 0:
+            cut = len(buffer)
+            # A special token crossing the boundary: keep the longest suffix
+            # that is a prefix of any special token (including a full match,
+            # which must not be pre-tokenized as ordinary text).
+            for s in self.special_tokens:
+                for k in range(len(s), 0, -1):
+                    if buffer.endswith(s[:k]):
+                        cut = min(cut, len(buffer) - k)
+                        break
+            # The last pre-token may extend into the next chunk; hold it back.
+            last_start = 0
+            for m in _PAT.finditer(buffer):
+                last_start = m.start()
+            cut = min(cut, last_start)
+            if cut <= 0:
                 continue
-            j = cut
-            while j > 0 and buffer[j - 1].isspace():
-                j -= 1
-            # If the whole buffer is whitespace, keep everything for now.
-            if j == 0 and buffer and buffer[0].isspace():
-                continue
-            final, buffer = buffer[:j], buffer[j:]
+            final, buffer = buffer[:cut], buffer[cut:]
             yield from self.encode(final)
         if buffer:
             yield from self.encode(buffer)

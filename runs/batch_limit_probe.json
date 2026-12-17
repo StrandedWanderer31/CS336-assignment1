@@ -1,0 +1,8 @@
+[
+  {
+    "batch_size": 128,
+    "ok": false,
+    "peak": null,
+    "tail": " free. Of the allocated memory 12.53 GiB is allocated by PyTorch, and 220.86 MiB is reserved by PyTorch but unallocated. If reserved but unallocated memory is large try setting PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True to avoid fragmentation.  See documentation for Memory Management  (https://docs.pytorch.org/docs/stable/notes/cuda.html#optimizing-memory-usage-with-pytorch-cuda-alloc-conf)\n"
+  }
+]

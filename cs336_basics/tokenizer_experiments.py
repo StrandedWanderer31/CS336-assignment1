@@ -17,7 +17,7 @@ import time
 from pathlib import Path
 
 from .tokenizer import Tokenizer
-from .train_bpe_script import compression_stats, read_text, sample_documents
+from .train_bpe_script import compression_stats, iter_chunks, sample_documents_stream
 
 SPECIAL = ["<|endoftext|>"]
 
@@ -35,10 +35,12 @@ def main() -> None:
     ts_tok = Tokenizer.from_files(tok_dir / "ts_vocab.json", tok_dir / "ts_merges.txt", SPECIAL)
     owt_tok = Tokenizer.from_files(tok_dir / "owt_vocab.json", tok_dir / "owt_merges.txt", SPECIAL)
 
-    ts_text = read_text(data_dir / "TinyStoriesV2-GPT4-train.txt")
-    owt_text = read_text(data_dir / "owt_train.txt.gz")
-    ts_docs = sample_documents(ts_text)
-    owt_docs = sample_documents(owt_text)
+    ts_path = data_dir / "TinyStoriesV2-GPT4-train.txt"
+    owt_path = data_dir / "owt_train.txt"
+    if not owt_path.exists():
+        owt_path = owt_path.with_suffix(".txt.gz")
+    ts_docs = sample_documents_stream(ts_path)
+    owt_docs = sample_documents_stream(owt_path)
 
     results = {
         "ts_tokenizer_on_ts": compression_stats(ts_tok, ts_docs),
@@ -47,9 +49,14 @@ def main() -> None:
         "owt_tokenizer_on_ts": compression_stats(owt_tok, ts_docs),
     }
 
-    # Throughput on ~2MB of each corpus.
-    for name, tok, text in [("ts", ts_tok, ts_text), ("owt", owt_tok, owt_text)]:
-        sample = text[:2_000_000]
+    # Throughput on ~2MB of each corpus (streamed head, no full read).
+    for name, tok, path in [("ts", ts_tok, ts_path), ("owt", owt_tok, owt_path)]:
+        sample = ""
+        for chunk in iter_chunks(path, chunk_chars=1_000_000):
+            sample += chunk
+            if len(sample) >= 2_000_000:
+                break
+        sample = sample[:2_000_000]
         nbytes = len(sample.encode("utf-8"))
         t0 = time.time()
         tok.encode(sample)

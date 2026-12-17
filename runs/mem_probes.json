@@ -1,0 +1,14 @@
+[
+  {
+    "run": "_memprobe_ts64 (ts_baseline config)",
+    "config_note": "vocab 10000, ctx 256, bs 64, seed 42, max_steps 30",
+    "cuda_max_memory_allocated_mb": 7900,
+    "note": "ts_baseline ran before the memory-print patch; re-probed with identical config"
+  },
+  {
+    "run": "_memprobe_owt32 (owt_main config)",
+    "config_note": "vocab 32000, ctx 256, bs 32, grad_accum 2, seed 42, max_steps 30",
+    "cuda_max_memory_allocated_mb": 7267.5,
+    "note": "owt_main ran before the memory-print patch; re-probed with identical config"
+  }
+]

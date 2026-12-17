@@ -161,3 +161,25 @@ cython_debug/
 
 .ruff_cache/
 *.zip
+
+# Experiment artifacts: keep small result files, exclude weights/encodings
+runs/*
+!runs/*/
+!runs/resource_accounting.json
+!runs/pytest_output.txt
+!runs/tokenizer_experiments.json
+!runs/lr_toy.json
+!runs/summary.json
+!runs/batch_limit_probe.json
+!runs/tokenizers/
+runs/tokenizers/*
+!runs/tokenizers/*.json
+!runs/tokenizers/*_merges.txt
+!runs/samples/
+*.pt
+*.npy
+wandb/
+# Scratch/probe run dirs
+runs/_*/
+
+!runs/mem_probes.json

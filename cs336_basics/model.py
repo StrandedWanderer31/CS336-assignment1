@@ -267,11 +267,13 @@ class TransformerLM(nn.Module):
         use_norm: bool = True,
         norm_position: str = "pre",
         ffn_type: str = "swiglu",
+        tie_weights: bool = False,
         device=None,
         dtype=None,
     ):
         super().__init__()
         self.context_length = context_length
+        self.tie_weights = tie_weights
         self.token_embeddings = Embedding(vocab_size, d_model, device=device, dtype=dtype)
         self.layers = nn.ModuleList(
             [
@@ -294,7 +296,17 @@ class TransformerLM(nn.Module):
         self.use_norm = use_norm
         if use_norm:
             self.ln_final = RMSNorm(d_model, device=device, dtype=dtype)
-        self.lm_head = Linear(d_model, vocab_size, device=device, dtype=dtype)
+        if tie_weights:
+            # Leaderboard modification: share the embedding matrix with the LM
+            # head (no separate lm_head parameters). Re-init the shared matrix
+            # with a smaller std, as recommended for weight tying.
+            self.lm_head = None
+            sigma = math.sqrt(2.0 / (d_model + vocab_size))
+            nn.init.trunc_normal_(
+                self.token_embeddings.weight, mean=0.0, std=sigma, a=-3 * sigma, b=3 * sigma
+            )
+        else:
+            self.lm_head = Linear(d_model, vocab_size, device=device, dtype=dtype)
 
     def forward(
         self,
@@ -306,4 +318,6 @@ class TransformerLM(nn.Module):
             x = layer(x, token_positions)
         if self.use_norm:
             x = self.ln_final(x)
+        if self.tie_weights:
+            return x @ self.token_embeddings.weight.T
         return self.lm_head(x)
